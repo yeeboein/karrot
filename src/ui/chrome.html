@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:">
+  <link rel="stylesheet" href="chrome.css">
+  <link rel="stylesheet" href="styles.css">
+  <style id="theme-css"></style>
+  <style id="custom-css"></style>
+  <title>Karrot</title>
+</head>
+<body data-tabs="top" data-toolbar="top">
+  <div id="app">
+    <div id="titlebar"><span>Karrot</span></div>
+    <nav id="tabbar">
+      <div id="tabs"></div>
+      <button id="add-tab" class="icon-button" title="New tab"></button>
+    </nav>
+    <header id="toolbar"></header>
+    <div id="statusbar" hidden></div>
+    <div id="findbar" hidden>
+      <input id="find-input" placeholder="Find in page" spellcheck="false">
+      <span id="find-count"></span>
+      <button id="find-prev" class="icon-button" title="Previous match"></button>
+      <button id="find-next" class="icon-button" title="Next match"></button>
+      <button id="find-close" class="icon-button" title="Close"></button>
+    </div>
+    <main id="content"></main>
+  </div>
+  <aside id="panel" hidden></aside>
+  <div id="winbar">
+    <span id="incognito-badge" hidden>Incognito</span>
+    <button id="win-menu" type="button" title="Menu: Tor, incognito, import, extensions and more"></button>
+    <button id="win-min" type="button" title="Minimise"></button>
+    <button id="win-max" type="button" title="Maximise"></button>
+    <button id="win-close" type="button" title="Close"></button>
+  </div>
+  <div id="toast" hidden></div>
+  <script src="icons.js"></script>
+  <script src="chrome.js"></script>
+</body>
+</html>

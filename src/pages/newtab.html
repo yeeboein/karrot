@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="newtab.css">
+  <link rel="stylesheet" href="widgets.css">
+  <link rel="stylesheet" href="styles.css">
+  <style id="theme-css"></style>
+  <style id="custom-css"></style>
+</head>
+<body>
+  <div id="wallpaper"></div>
+  <div id="pattern"></div>
+  <div id="dim"></div>
+  <div id="vignette"></div>
+  <div id="toolbar">
+    <button id="widgets" class="pill" hidden aria-haspopup="true" aria-expanded="false">🧩 Widgets ▾</button>
+    <button id="add" class="pill" hidden>＋ Add</button>
+    <button id="customize" class="pill" hidden>🎨 Customise</button>
+    <button id="edit" class="pill">Edit</button>
+  </div>
+  <main>
+    <header>
+      <h1 id="greeting"></h1>
+      <p id="incognito-note" class="glass" hidden>Pages you visit in this window are not remembered: cookies and site data stay in memory and are erased when you close it. Bookmarks you add and files you download are kept. Websites, your network and your internet provider can still see you; use VPN or Tor mode to hide your address.</p>
+      <form id="search">
+        <select id="engine" title="Search engine"></select>
+        <input id="query" placeholder="Search the web" autocomplete="off" spellcheck="false">
+        <button title="Search">→</button>
+      </form>
+    </header>
+    <div id="grid"></div>
+  </main>
+  <div id="free"></div>
+  <nav id="dock"></nav>
+  <div id="guide-x" class="guide" hidden></div>
+  <div id="guide-y" class="guide" hidden></div>
+  <div id="quick-marker" hidden></div>
+  <aside id="sheet" hidden>
+    <div class="sheet-head">
+      <h2 id="sheet-title"></h2>
+      <button id="sheet-side" class="pill" title="Move this panel to the other side">⇆</button>
+      <button id="sheet-close" class="pill">Done</button>
+    </div>
+    <div id="sheet-body"></div>
+  </aside>
+  <div id="widget-menu" hidden>
+    <input id="widget-search" type="search" placeholder="Search widgets, e.g. timer, Tokyo, moon" autocomplete="off" spellcheck="false">
+    <select id="widget-category" title="Category"></select>
+    <label>When dropped on empty space
+      <select id="widget-placement"><option value="free">put it exactly there</option><option value="grid">snap it into the grid</option></select>
+    </label>
+    <p id="widget-count"></p>
+    <div id="widget-list"></div>
+  </div>
+  <form id="quick-add" hidden>
+    <h3 id="quick-title">Add a bookmark here</h3>
+    <input id="quick-url" placeholder="Address, e.g. example.com" autocomplete="off" spellcheck="false">
+    <input id="quick-name" placeholder="Name (optional)" maxlength="60" autocomplete="off">
+    <select id="quick-pick" title="Choose a saved bookmark"></select>
+    <label id="quick-place-row">Put it
+      <select id="quick-place"><option value="free">exactly where I clicked</option><option value="grid">in the grid</option></select>
+    </label>
+    <div id="quick-free">
+      <div class="quick-columns">
+        <span>Centred on that spot by its</span>
+        <div id="quick-anchor"></div>
+      </div>
+      <label><input type="checkbox" id="quick-centre-x"> Centre across the page</label>
+      <label><input type="checkbox" id="quick-centre-y"> Centre down the page</label>
+    </div>
+    <label><input type="checkbox" id="quick-save" checked> Also save to my bookmarks</label>
+    <div class="quick-buttons"><button type="submit" class="primary">Add</button><button type="button" id="quick-cancel">Cancel</button></div>
+  </form>
+  <p id="edit-hint" class="pill" hidden>Click empty space to add a bookmark. Drag anything to move it. Nothing can overlap.</p>
+  <div id="message" role="status" hidden></div>
+  <script src="widgets.js"></script>
+  <script src="look.js"></script>
+  <script src="newtab.js"></script>
+</body>
+</html>

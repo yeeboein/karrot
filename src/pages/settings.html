@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Settings</title>
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="styles.css">
+  <style id="theme-css"></style>
+</head>
+<body class="settings">
+  <aside>
+    <div class="brand"><img id="brand-logo" src="logo.svg" alt="">Karrot</div>
+    <input id="filter" placeholder="Search settings" spellcheck="false">
+    <div id="nav"></div>
+    <div class="actions">
+      <button id="export">Export settings</button>
+      <button id="import">Import settings</button>
+      <button id="filters">Update filter lists</button>
+      <div id="filter-info" class="muted"></div>
+      <button id="scripts">Open scripts folder</button>
+      <button id="reset">Reset everything</button>
+    </div>
+  </aside>
+  <main id="form"></main>
+  <div id="message" role="status" hidden></div>
+  <script src="settings.js"></script>
+</body>
+</html>
