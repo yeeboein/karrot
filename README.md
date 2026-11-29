@@ -12,6 +12,23 @@ yet.** For the full browser, use the `main` branch.
 - Karrot's look: tab row with its own window buttons, toolbar and home screen
 - Websites cannot send commands to the app; only the toolbar can
 
+### Everyday use
+
+- **Bookmarks:** the star or `Ctrl+D`; search, open and delete them in the Bookmarks panel
+- **Import** bookmarks from Chrome, Edge, Brave, Vivaldi or Chromium. Only the bookmarks file is
+  read: no passwords, cookies or history.
+- **Settings:** search engine, shields, and reopening your tabs (off unless you turn it on; it
+  saves addresses on this computer, never incognito ones, and turning it off deletes them)
+- **Download warnings** before saving programs, scripts and other risky file types, or anything
+  sent without encryption. "No" is selected. This looks at the file name and address only; it
+  does not scan files for malware.
+- **Shortcuts:** `Ctrl+T`, `Ctrl+W`, `Ctrl+Shift+T`, `Ctrl+Shift+N`, `Ctrl+L`, `Ctrl+D`,
+  `Ctrl+Shift+B`, `Ctrl+,`, `Ctrl+Tab`, `Ctrl+1`-`9` and `Esc` to close a panel. Their mapping
+  has unit tests, but they have not been tried with real key presses.
+
+Panels are drawn by the toolbar, which covers the page while one is open, so websites never get
+a way into settings or bookmarks.
+
 ### Protections
 
 - **Ads, trackers and Google:** Karrot's lists are applied to pages, frames and background
@@ -34,10 +51,10 @@ that has not been leak-tested.
 
 ## What is missing
 
-Tor and VPN; Karrot's own third-party cookie, referrer and fingerprinting controls; download
-safety checks beyond WebView2's; extensions and the Chrome Web Store; settings, themes and
-logos; the editable home screen and widgets; bookmarks and import; Karrot Plugins; memory
-saver; updates; Karrot's keyboard shortcuts; and installers. **Do not rely on it where privacy
+Tor and VPN; Karrot's own third-party cookie, referrer and fingerprinting controls; most of
+Karrot's settings; themes and logos; the editable home screen and widgets; extensions and the
+Chrome Web Store; pinned tabs; Karrot Plugins; memory saver; updates; default browser support;
+and installers. **Do not rely on it where privacy
 matters.** WebView2 is Microsoft's component and may contact Microsoft; its traffic has not been
 audited.
 

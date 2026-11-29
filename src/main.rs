@@ -3,6 +3,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod address;
+#[cfg(windows)]
+mod desktop;
+mod downloads;
+mod import;
+mod keys;
+mod store;
 #[cfg(not(windows))]
 compile_error!("The protections are only written for Windows so far.");
 mod lists;
@@ -10,12 +16,16 @@ mod lists;
 mod protect;
 mod shields;
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use tao::dpi::{LogicalPosition, LogicalSize};
 use tao::event::{Event, StartCause, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
+#[cfg(windows)]
+use tao::platform::windows::WindowExtWindows;
 use tao::window::{Window, WindowBuilder};
 use wry::{NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder};
 #[cfg(windows)]
@@ -62,6 +72,7 @@ enum Message {
     Title(u32, String),
     Loaded,
     NewTab(String, bool),
+    Shortcut(keys::Shortcut),
 }
 
 struct Tab {
@@ -84,7 +95,16 @@ struct Browser {
     proxy: EventLoopProxy<Message>,
     active: u32,
     next_id: u32,
-    shields_off: std::rc::Rc<std::cell::Cell<bool>>,
+    shields_off: Rc<Cell<bool>>,
+    store: store::Store,
+    /// "bookmarks", "settings" or nothing. The panel lives in the toolbar page, which
+    /// then covers the window, so that websites never get a way into it.
+    panel: Option<&'static str>,
+    panel_open: Rc<Cell<bool>>,
+    closed: Vec<String>,
+    note: String,
+    #[cfg(windows)]
+    downloads: desktop::Queue,
 }
 
 fn area(window: &Window, top: f64, height: Option<f64>) -> Rect {
@@ -144,13 +164,18 @@ impl Browser {
         let counter = protect::Counter { off: self.shields_off.clone(), ..Default::default() };
         #[cfg(windows)]
         protect::apply(&view, counter.clone()).map_err(|e| wry::Error::Io(std::io::Error::other(e.to_string())))?;
+        #[cfg(windows)]
+        {
+            let failed = |e: windows::core::Error| wry::Error::Io(std::io::Error::other(e.to_string()));
+            desktop::watch_keys(&view, self.proxy.clone(), self.panel_open.clone()).map_err(failed)?;
+            desktop::watch_downloads(&view, self.downloads.clone()).map_err(failed)?;
+        }
         match &url {
             Some(address) => {
                 let target = shields::safer_page(address).unwrap_or_else(|| address.clone());
                 view.load_url(&target)?;
             }
-            None if private => view.load_html(&HOME.replace("<body>", "<body class=\"private\">"))?,
-            None => view.load_html(HOME)?,
+            None => view.load_html(&self.home_page(private))?,
         }
         let title = if private { "Incognito" } else { "New Tab" };
         self.tabs.push(Tab {
@@ -163,8 +188,15 @@ impl Browser {
             counter,
             last_blocked: 0,
         });
+        self.show_panel(None);
         self.select(id);
         Ok(())
+    }
+
+    fn home_page(&self, private: bool) -> String {
+        let (name, results, word) = store::engine(&self.store.settings.engine);
+        let page = HOME.replace("{{ACTION}}", results).replace("{{WORD}}", word).replace("{{ENGINE}}", name);
+        if private { page.replace("<body>", "<body class=\"private\">") } else { page }
     }
 
     fn select(&mut self, id: u32) {
@@ -173,7 +205,7 @@ impl Browser {
         }
         self.active = id;
         for tab in &self.tabs {
-            let _ = tab.view.set_visible(tab.id == id);
+            let _ = tab.view.set_visible(tab.id == id && self.panel.is_none());
         }
         self.resize();
         self.draw();
@@ -181,7 +213,13 @@ impl Browser {
 
     fn close(&mut self, id: u32) -> wry::Result<()> {
         let Some(index) = self.tabs.iter().position(|t| t.id == id) else { return Ok(()) };
-        self.tabs.remove(index);
+        let gone = self.tabs.remove(index);
+        if !gone.private && address::is_allowed(&gone.address) {
+            self.closed.push(gone.address.clone());
+            if self.closed.len() > 25 {
+                self.closed.remove(0);
+            }
+        }
         if self.tabs.is_empty() {
             return self.open(None, false);
         }
@@ -199,8 +237,98 @@ impl Browser {
         self.tabs.iter_mut().find(|t| t.id == active)
     }
 
+    fn show_panel(&mut self, panel: Option<&'static str>) {
+        if self.panel == panel {
+            return;
+        }
+        self.panel = panel;
+        self.panel_open.set(panel.is_some());
+        self.note.clear();
+        let active = self.active;
+        for tab in &self.tabs {
+            let _ = tab.view.set_visible(tab.id == active && panel.is_none());
+        }
+        self.resize();
+        if panel.is_some() {
+            let _ = self.toolbar.focus();
+        } else if let Some(tab) = self.current() {
+            let _ = tab.view.focus();
+        }
+        self.draw();
+    }
+
+    /// Writes the open tabs, if you asked for them to come back. Incognito ones never are.
+    fn remember_tabs(&self) {
+        let open: Vec<String> = self.tabs.iter().filter(|t| !t.private).map(|t| t.address.clone()).collect();
+        if let Err(error) = self.store.save_tabs(&open) {
+            eprintln!("Karrot: could not save tabs: {error}");
+        }
+    }
+
+    fn bookmark_current(&mut self) {
+        let active = self.active;
+        let Some((title, address)) = self.tabs.iter().find(|t| t.id == active).map(|t| (t.title.clone(), shown(&t.address))) else { return };
+        if self.store.toggle_bookmark(&title, &address).is_some()
+            && let Err(error) = self.store.save_bookmarks()
+        {
+            self.note = format!("Bookmarks could not be saved: {error}");
+        }
+        self.draw();
+    }
+
+    fn local_app_data() -> std::path::PathBuf {
+        std::env::var_os("KARROT_RUST_IMPORT_FROM").or_else(|| std::env::var_os("LOCALAPPDATA")).map(Into::into).unwrap_or_default()
+    }
+
+    fn shortcut(&mut self, shortcut: keys::Shortcut) -> wry::Result<()> {
+        use keys::Shortcut::*;
+        let count = self.tabs.len();
+        let index = self.tabs.iter().position(|t| t.id == self.active).unwrap_or(0);
+        match shortcut {
+            NewTab => self.open(None, false)?,
+            Incognito => self.open(None, true)?,
+            CloseTab => self.close(self.active)?,
+            ReopenTab => {
+                if let Some(address) = self.closed.pop() {
+                    self.open(Some(address), false)?;
+                }
+            }
+            NextTab | PreviousTab => {
+                let step = if shortcut == NextTab { 1 } else { count - 1 };
+                self.show_panel(None);
+                self.select(self.tabs[(index + step) % count].id);
+            }
+            TabNumber(n) => {
+                if let Some(id) = self.tabs.get(n as usize).map(|t| t.id) {
+                    self.show_panel(None);
+                    self.select(id);
+                }
+            }
+            LastTab => {
+                self.show_panel(None);
+                self.select(self.tabs[count - 1].id);
+            }
+            Address => {
+                self.show_panel(None);
+                self.toolbar.focus()?;
+                self.toolbar.evaluate_script("window.focusAddress && window.focusAddress()")?;
+            }
+            Bookmark => self.bookmark_current(),
+            Bookmarks => self.show_panel(if self.panel == Some("bookmarks") { None } else { Some("bookmarks") }),
+            Settings => self.show_panel(if self.panel == Some("settings") { None } else { Some("settings") }),
+            ClosePanel => self.show_panel(None),
+        }
+        Ok(())
+    }
+
     fn resize(&mut self) {
-        let _ = self.toolbar.set_bounds(area(&self.window, 0.0, Some(BAR)));
+        let height = if self.panel.is_some() {
+            let size: LogicalSize<f64> = self.window.inner_size().to_logical(self.window.scale_factor());
+            size.height - if self.window.is_maximized() { 0.0 } else { EDGE }
+        } else {
+            BAR
+        };
+        let _ = self.toolbar.set_bounds(area(&self.window, 0.0, Some(height)));
         let page = area(&self.window, BAR, None);
         if let Some(tab) = self.current() {
             let _ = tab.view.set_bounds(page);
@@ -215,6 +343,7 @@ impl Browser {
         if now != shown(&tab.address) {
             tab.address = now;
             self.draw();
+            self.remember_tabs();
         }
     }
 
@@ -240,7 +369,23 @@ impl Browser {
         let tabs: Vec<Value> =
             self.tabs.iter().map(|t| json!({ "id": t.id, "title": t.title, "private": t.private })).collect();
         let address = self.tabs.iter().find(|t| t.id == self.active).map(|t| shown(&t.address)).unwrap_or_default();
+        let saved = &self.store.settings;
+        let panel = self.panel.map(|name| {
+            let bookmarks: Vec<Value> = self.store.bookmarks.iter().map(|b| json!({ "title": b.title, "url": b.url })).collect();
+            let profiles: Vec<Value> = if name == "bookmarks" {
+                import::profiles(&Self::local_app_data()).iter().map(|p| json!({ "id": p.id, "name": p.name })).collect()
+            } else {
+                Vec::new()
+            };
+            json!({
+                "name": name, "note": self.note, "bookmarks": bookmarks, "profiles": profiles,
+                "engines": store::ENGINES.iter().map(|e| e.0).collect::<Vec<_>>(),
+                "engine": saved.engine, "restoreTabs": saved.restore_tabs, "shields": saved.shields,
+            })
+        });
+        let bookmarked = self.store.bookmarks.iter().any(|b| b.url == address);
         let state = json!({
+            "panel": panel, "bookmarked": bookmarked,
             "tabs": tabs, "active": self.active, "address": address, "maximized": self.window.is_maximized(),
             "shields": !self.shields_off.get(), "blocked": self.blocked_here(),
         });
@@ -252,6 +397,62 @@ impl Browser {
         let id = message["id"].as_u64().and_then(|n| u32::try_from(n).ok());
         match (message["cmd"].as_str().unwrap_or(""), id) {
             ("ready", _) => self.draw(),
+            ("panel", _) => {
+                let wanted = match message["name"].as_str() {
+                    Some("bookmarks") => Some("bookmarks"),
+                    Some("settings") => Some("settings"),
+                    _ => None,
+                };
+                self.show_panel(if self.panel == wanted { None } else { wanted });
+            }
+            ("bookmark", _) => self.bookmark_current(),
+            ("open-bookmark", _) => {
+                // Only an address that really is bookmarked can be opened this way.
+                let wanted = message["url"].as_str().unwrap_or("");
+                if let Some(url) = self.store.bookmarks.iter().find(|b| b.url == wanted).map(|b| b.url.clone()) {
+                    self.open(Some(url), false)?;
+                }
+            }
+            ("remove-bookmark", _) => {
+                let wanted = message["url"].as_str().unwrap_or("");
+                self.store.bookmarks.retain(|b| b.url != wanted);
+                if let Err(error) = self.store.save_bookmarks() {
+                    self.note = format!("Bookmarks could not be saved: {error}");
+                }
+                self.draw();
+            }
+            ("import", _) => {
+                let wanted = message["profile"].as_str().unwrap_or("");
+                let found = import::profiles(&Self::local_app_data()).into_iter().find(|p| p.id == wanted);
+                self.note = match found.and_then(|p| import::read(&p)) {
+                    Some(list) => {
+                        let added = store::merge(&mut self.store.bookmarks, list);
+                        match self.store.save_bookmarks() {
+                            Ok(()) => format!("{added} new bookmarks imported"),
+                            Err(error) => format!("Bookmarks could not be saved: {error}"),
+                        }
+                    }
+                    None => "Those bookmarks could not be read.".into(),
+                };
+                self.draw();
+            }
+            ("setting", _) => {
+                match (message["key"].as_str(), &message["value"]) {
+                    (Some("engine"), Value::String(name)) => self.store.settings.engine = store::engine(name).0.into(),
+                    (Some("restoreTabs"), Value::Bool(on)) => self.store.settings.restore_tabs = *on,
+                    (Some("shields"), Value::Bool(on)) => {
+                        self.store.settings.shields = *on;
+                        self.shields_off.set(!*on);
+                    }
+                    _ => return Ok(()),
+                }
+                self.note = match self.store.save_settings() {
+                    Ok(()) => "Saved".into(),
+                    Err(error) => format!("Not saved: {error}"),
+                };
+                self.remember_tabs();
+                self.draw();
+            }
             ("shields", _) => {
                 self.shields_off.set(!self.shields_off.get());
                 if let Some(tab) = self.current() {
@@ -266,10 +467,14 @@ impl Browser {
             }
             ("new", _) => self.open(None, false)?,
             ("incognito", _) => self.open(None, true)?,
-            ("select", Some(id)) => self.select(id),
+            ("select", Some(id)) => {
+                self.show_panel(None);
+                self.select(id);
+            }
             ("close", Some(id)) => self.close(id)?,
             ("go", _) => {
-                let target = address::resolve(message["text"].as_str().unwrap_or(""));
+                let target = address::resolve(message["text"].as_str().unwrap_or(""), &self.store.settings.engine);
+                self.show_panel(None);
                 if let (Some(url), Some(tab)) = (target, self.current()) {
                     tab.view.load_url(&url)?;
                     let _ = tab.view.focus();
@@ -297,7 +502,10 @@ impl Browser {
             .iter()
             .map(|t| json!({ "title": t.title, "address": shown(&t.address), "active": t.id == self.active, "private": t.private }))
             .collect();
-        let state = json!({ "tabs": tabs, "blocked": self.blocked_here(), "shields": !self.shields_off.get() });
+        let state = json!({
+            "tabs": tabs, "blocked": self.blocked_here(), "shields": !self.shields_off.get(), "panel": self.panel,
+            "bookmarks": self.store.bookmarks.len(),
+        });
         let _ = std::fs::write(path, state.to_string());
     }
 }
@@ -318,6 +526,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let data = std::env::var_os("KARROT_RUST_DATA")
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("LOCALAPPDATA").map(|p| std::path::PathBuf::from(p).join("KarrotRust")));
+    let store = store::Store::load(data.clone().map(|d| d.join("karrot")).unwrap_or_else(|| "karrot-data".into()));
     let mut context = WebContext::new(data);
 
     let from_toolbar = proxy.clone();
@@ -331,14 +540,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build_as_child(&window)?;
 
-    let mut browser =
-        Browser { tabs: Vec::new(), toolbar, context, window, proxy, active: 0, next_id: 1, shields_off: Default::default() };
+    let panel_open = Rc::new(Cell::new(false));
+    #[cfg(windows)]
+    desktop::watch_keys(&toolbar, proxy.clone(), panel_open.clone())?;
+    let shields_off = Rc::new(Cell::new(!store.settings.shields));
+    let saved_tabs = store.saved_tabs();
+    let mut browser = Browser {
+        tabs: Vec::new(),
+        toolbar,
+        context,
+        window,
+        proxy,
+        active: 0,
+        next_id: 1,
+        shields_off,
+        store,
+        panel: None,
+        panel_open,
+        closed: Vec::new(),
+        note: String::new(),
+        #[cfg(windows)]
+        downloads: Default::default(),
+    };
     // Web addresses given on the command line open in their own tabs.
     let links: Vec<String> = std::env::args().skip(1).filter(|a| address::is_allowed(a)).take(10).collect();
-    if links.is_empty() {
+    // Saved tabs come first, then any addresses given.
+    let wanted: Vec<String> = saved_tabs.into_iter().chain(links).collect();
+    if wanted.is_empty() {
         browser.open(None, false)?;
     } else {
-        for link in links {
+        for link in wanted {
             browser.open(Some(link), false)?;
         }
     }
@@ -356,6 +587,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Event::NewEvents(StartCause::ResumeTimeReached { .. }) => {
                 browser.follow_address();
                 browser.follow_blocked();
+                #[cfg(windows)]
+                desktop::answer(&browser.downloads, browser.window.hwnd());
                 if let Some(path) = &report {
                     browser.report(path);
                 }
@@ -363,6 +596,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Ok(())
             }
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
+                browser.remember_tabs();
                 *flow = ControlFlow::Exit;
                 Ok(())
             }
@@ -372,7 +606,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Ok(())
             }
             Event::UserEvent(message) => match message {
-                Message::FromToolbar(text) if text.contains("\"quit\"") => {
+                Message::FromToolbar(text) if text == r#"{"cmd":"quit"}"# => {
+                    browser.remember_tabs();
                     *flow = ControlFlow::Exit;
                     Ok(())
                 }
@@ -382,6 +617,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     None => Ok(()),
                 },
                 Message::NewTab(url, private) => browser.open(Some(url), private),
+                Message::Shortcut(shortcut) => browser.shortcut(shortcut),
                 Message::Title(id, title) => {
                     if let Some(tab) = browser.tabs.iter_mut().find(|t| t.id == id) {
                         if !title.trim().is_empty() {

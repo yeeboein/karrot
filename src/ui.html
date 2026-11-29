@@ -28,6 +28,22 @@
   #address { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: inherit; font: inherit; outline: none; }
   #privacy { padding: 0 12px; gap: 7px; border: 1px solid #303037; border-radius: 999px; font-weight: 600; font-size: 12px; }
   #shield { padding: 0 8px; }
+  #star.on { color: #ff7a1a; }
+  #star.on .icon { fill: currentColor; }
+  #panel { position: absolute; top: 97px; left: 0; right: 0; bottom: 0; overflow-y: auto; padding: 24px max(24px, calc(50% - 380px)) 60px; background: #121214; }
+  #panel h1 { font-size: 24px; }
+  #panel h2 { font-size: 15px; margin: 22px 0 6px; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .note { color: #98989f; margin: 8px 0; min-height: 18px; line-height: 1.5; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 2px; border-bottom: 1px solid #303037; }
+  .row > span:first-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .row b, .row small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row small { color: #98989f; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.action { padding: 0 14px; border: 1px solid #303037; background: #1c1c20; }
+  #panel select, .find { height: 32px; padding: 0 10px; border: 1px solid #303037; border-radius: 10px; background: #1c1c20; color: inherit; font: inherit; }
+  .find { width: 100%; }
+  #panel input[type="checkbox"] { width: 20px; height: 20px; accent-color: #ff7a1a; flex: none; }
   #shield b { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: #ff7a1a; color: #fff; }
   #shield.off { color: #98989f; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #98989f; }
@@ -42,7 +58,7 @@
   <button data-cmd="new" data-icon="plus" title="New tab"></button>
   <button data-cmd="incognito" title="New incognito tab">&#9680;</button>
   <div id="winbar">
-    <button id="menu" data-icon="down" aria-disabled="true" title="Menu: not in the Rust preview yet"></button>
+    <button id="menu" data-panel="settings" data-icon="down" title="Settings"></button>
     <button data-cmd="minimize" data-icon="minimize" title="Minimise"></button>
     <button data-cmd="maximize" data-icon="maximize" id="maximize" title="Maximise"></button>
     <button data-cmd="quit" data-icon="close" id="close" title="Close"></button>
@@ -54,11 +70,12 @@
   <button data-cmd="reload" data-icon="reload" title="Reload"></button>
   <label id="omnibox"><input id="address" placeholder="Search or enter address" spellcheck="false"></label>
   <button id="shield" data-cmd="shields" data-icon="shield" title="Shields on"></button>
-  <button data-icon="plus" aria-disabled="true" title="Add to home: not in the Rust preview yet"></button>
+  <button id="star" data-cmd="bookmark" data-icon="star" title="Bookmark this page (Ctrl+D)"></button>
   <button id="privacy" aria-disabled="true" title="Tor and VPN are not in the Rust preview yet"><span class="dot"></span>Privacy Menu</button>
-  <button data-icon="panel" aria-disabled="true" title="Control centre: not in the Rust preview yet"></button>
-  <button data-icon="settings" aria-disabled="true" title="Settings: not in the Rust preview yet"></button>
+  <button data-panel="bookmarks" data-icon="panel" title="Bookmarks and import (Ctrl+Shift+B)"></button>
+  <button data-panel="settings" data-icon="settings" title="Settings (Ctrl+,)"></button>
 </header>
+<main id="panel" hidden></main>
 <script>
 /*ICONS*/
 </script>
@@ -81,6 +98,60 @@
     if (e.key === 'Escape') { typing = false; show(); address.select(); }
   });
   for (const b of document.querySelectorAll('[data-cmd]')) b.addEventListener('click', () => send(b.dataset.cmd));
+  for (const b of document.querySelectorAll('[data-panel]')) b.addEventListener('click', () => send('panel', { name: b.dataset.panel }));
+  window.focusAddress = () => { address.focus(); address.select(); };
+
+  // Bookmark titles and profile names come from outside, so they are only ever text.
+  const make = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  };
+  const action = (label, run, className = 'action') => {
+    const node = make('button', { textContent: label, className });
+    node.addEventListener('click', run);
+    return node;
+  };
+  let query = '';
+  function drawPanel(p) {
+    const panel = document.getElementById('panel');
+    panel.hidden = !p;
+    if (!p) { query = ''; return; }
+    const head = make('div', { className: 'head' }, make('h1', { textContent: p.name === 'settings' ? 'Settings' : 'Bookmarks' }),
+      action('Close', () => send('panel', {})));
+    const note = make('p', { className: 'note', textContent: p.note });
+    if (p.name === 'settings') {
+      const engine = make('select', {}, ...p.engines.map((n) => new Option(n, n, false, n === p.engine)));
+      engine.addEventListener('change', () => send('setting', { key: 'engine', value: engine.value }));
+      const toggle = (key, label, help) => {
+        const box = make('input', { type: 'checkbox', checked: p[key] });
+        box.addEventListener('change', () => send('setting', { key, value: box.checked }));
+        return make('label', { className: 'row' }, make('span', {}, make('b', { textContent: label }), make('small', { textContent: help })), box);
+      };
+      panel.replaceChildren(head, note,
+        make('label', { className: 'row' }, make('span', {}, make('b', { textContent: 'Search engine' }), make('small', { textContent: 'New home tabs use it.' })), engine),
+        toggle('shields', 'Shields', 'Block known ads, trackers and background Google.'),
+        toggle('restoreTabs', 'Reopen my tabs', 'Saves open addresses on this computer. Incognito tabs are never saved.'),
+        make('p', { className: 'note', textContent: 'Shortcuts: Ctrl+T new tab, Ctrl+W close, Ctrl+Shift+T reopen, Ctrl+Shift+N incognito, Ctrl+L address, Ctrl+D bookmark, Ctrl+Tab next tab, Ctrl+1 to 9 pick a tab.' }));
+      return;
+    }
+    const search = make('input', { className: 'find', placeholder: 'Search bookmarks', value: query });
+    const list = make('div', {});
+    const fill = () => {
+      const found = p.bookmarks.filter((b) => `${b.title} ${b.url}`.toLowerCase().includes(query.toLowerCase()));
+      list.replaceChildren(make('p', { className: 'note', textContent: p.bookmarks.length ? `${found.length} of ${p.bookmarks.length}${found.length > 300 ? ', showing 300' : ''}` : 'No bookmarks yet. Press Ctrl+D on a page.' }),
+        ...found.slice(0, 300).map((b) => make('div', { className: 'row' },
+          make('span', {}, make('b', { textContent: b.title }), make('small', { textContent: b.url })),
+          make('span', { className: 'buttons' }, action('Open', () => send('open-bookmark', { url: b.url })), action('Delete', () => send('remove-bookmark', { url: b.url }))))));
+    };
+    search.addEventListener('input', () => { query = search.value; fill(); });
+    fill();
+    panel.replaceChildren(head, note,
+      make('h2', { textContent: 'Import' }),
+      make('p', { className: 'note', textContent: 'Reads only the bookmarks file. No passwords, cookies or history.' }),
+      make('div', { className: 'buttons' }, ...(p.profiles.length ? p.profiles.map((x) => action(x.name, () => send('import', { profile: x.id }))) : [make('small', { textContent: 'No other browser was found.' })])),
+      make('h2', { textContent: 'Saved' }), search, list);
+  }
   // Empty space in the tab row moves the window, and a double click maximises it.
   document.getElementById('tabbar').addEventListener('mousedown', (e) => {
     if (e.button !== 0 || e.target.closest('button, .tab')) return;
@@ -92,6 +163,9 @@
     active = state.active;
     current = state.address;
     if (!typing || !document.hasFocus()) show();
+    const star = document.getElementById('star');
+    star.classList.toggle('on', state.bookmarked);
+    drawPanel(state.panel);
     const shield = document.getElementById('shield');
     shield.classList.toggle('off', !state.shields);
     shield.title = state.shields ? `Shields on: Karrot blocked at least ${state.blocked} on this tab. Click to turn off.` : 'Karrot shields off (the engine\u2019s tracking protection stays on). Click to turn on.';
