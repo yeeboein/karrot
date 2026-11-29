@@ -12,15 +12,37 @@ yet.** For the full browser, use the `main` branch.
 - Karrot's look: tab row with its own window buttons, toolbar and home screen
 - Websites cannot send commands to the app; only the toolbar can
 
+### Protections
+
+- **Ads, trackers and Google:** Karrot's lists are applied to pages, frames and background
+  workers. Google is blocked inside other sites; Google pages you open still load, without their
+  known analytics and logging. In tests, tagged requests that should be blocked never reached
+  the network.
+- **Local network:** websites cannot reach this computer or your home network.
+- **HTTPS** for pages, and known tracking parameters removed from addresses
+- Global Privacy Control and Do Not Track are sent
+- Camera, microphone, location, notifications and other permissions are refused (camera and
+  location were tested)
+- Password saving and form autofill are turned off, and the engine's tracking prevention is
+  set to strict
+
+The shield button turns Karrot's lists off. The engine's tracking prevention stays on, and local
+network blocking cannot be turned off. The shield's number counts only what Karrot blocked; the
+engine blocks some requests before Karrot sees them. There is no continue-over-HTTP option, no
+per-site setting and no downloadable filter lists yet. WebRTC is restricted by an engine option
+that has not been leak-tested.
+
 ## What is missing
 
-Ad, tracker and Google blocking; Tor and VPN; the privacy, header and fingerprint protections;
-extensions and the Chrome Web Store; settings, themes and logos; the editable home screen and
-widgets; bookmarks and import; Karrot Plugins; memory saver; updates; keyboard shortcuts of its
-own; and installers. **Do not use it where privacy matters.** WebView2 is Microsoft's component
-and has its own diagnostics and settings.
+Tor and VPN; Karrot's own third-party cookie, referrer and fingerprinting controls; download
+safety checks beyond WebView2's; extensions and the Chrome Web Store; settings, themes and
+logos; the editable home screen and widgets; bookmarks and import; Karrot Plugins; memory
+saver; updates; Karrot's keyboard shortcuts; and installers. **Do not rely on it where privacy
+matters.** WebView2 is Microsoft's component and may contact Microsoft; its traffic has not been
+audited.
 
-Linux and macOS have not been built or tried. There they would use WebKit, not Chromium.
+It builds only for Windows so far. The protections are not written for other systems, so the
+build stops there rather than make an unprotected browser.
 
 ## Speed
 
@@ -31,7 +53,7 @@ In a small test on one Windows PC (5 starts, loading example.com, fresh profiles
 | This preview | 861 ms | about 112 MB |
 | Karrot 0.5.0 | 919 ms | about 177 MB |
 
-Startup is about the same. The memory figures are not like for like: this preview does far less.
+These were measured before the protections were added. Startup was about the same. The memory figures are not like for like: this preview does far less.
 Websites do not load hundreds of times faster, because a browser engine does that work.
 
 ## Build
@@ -43,3 +65,5 @@ Windows SDK. Then:
 cargo test
 cargo run --release
 ```
+
+`node tools/make_lists.js <main Karrot folder>` regenerates `src/lists.rs`.

@@ -27,6 +27,9 @@
   #omnibox > .icon { width: 15px; height: 15px; flex: none; color: #98989f; }
   #address { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: inherit; font: inherit; outline: none; }
   #privacy { padding: 0 12px; gap: 7px; border: 1px solid #303037; border-radius: 999px; font-weight: 600; font-size: 12px; }
+  #shield { padding: 0 8px; }
+  #shield b { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: #ff7a1a; color: #fff; }
+  #shield.off { color: #98989f; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #98989f; }
   #winbar { position: absolute; top: 0; right: 0; height: 48px; display: flex; align-items: center; }
   #winbar button { width: 44px; height: 100%; border-radius: 0; }
@@ -50,7 +53,7 @@
   <button data-cmd="forward" data-icon="forward" title="Forward"></button>
   <button data-cmd="reload" data-icon="reload" title="Reload"></button>
   <label id="omnibox"><input id="address" placeholder="Search or enter address" spellcheck="false"></label>
-  <button data-icon="shield" aria-disabled="true" title="Shields: no blocking in the Rust preview yet"></button>
+  <button id="shield" data-cmd="shields" data-icon="shield" title="Shields on"></button>
   <button data-icon="plus" aria-disabled="true" title="Add to home: not in the Rust preview yet"></button>
   <button id="privacy" aria-disabled="true" title="Tor and VPN are not in the Rust preview yet"><span class="dot"></span>Privacy Menu</button>
   <button data-icon="panel" aria-disabled="true" title="Control centre: not in the Rust preview yet"></button>
@@ -89,6 +92,12 @@
     active = state.active;
     current = state.address;
     if (!typing || !document.hasFocus()) show();
+    const shield = document.getElementById('shield');
+    shield.classList.toggle('off', !state.shields);
+    shield.title = state.shields ? `Shields on: Karrot blocked at least ${state.blocked} on this tab. Click to turn off.` : 'Karrot shields off (the engine\u2019s tracking protection stays on). Click to turn on.';
+    const badge = shield.querySelector('b') || shield.appendChild(document.createElement('b'));
+    badge.textContent = state.blocked > 999 ? '999+' : state.blocked;
+    badge.hidden = !state.shields || !state.blocked;
     if (state.maximized !== maximized) {
       maximized = state.maximized;
       document.getElementById('maximize').replaceChildren(icon(maximized ? 'restore' : 'maximize'));
