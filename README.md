@@ -2,7 +2,7 @@
 
 An early rewrite of Karrot. The window and tabs are written in Rust; web pages are drawn by the
 system web view (WebView2, from Microsoft, on Windows). **It is not a replacement for Karrot
-yet.** For the full browser, use the `main` branch.
+yet.** For the full browser, use the [`electron` branch](https://github.com/yeeboein/karrot/tree/electron).
 
 ## What works (tested on Windows)
 
