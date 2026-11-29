@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>New Tab</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; overflow-x: hidden; font: 14px/1.4 'Segoe UI Variable Text', 'Segoe UI', system-ui; color: #fff; user-select: none;
+    background: radial-gradient(at 15% 10%, #ffb347 0, transparent 50%), radial-gradient(at 85% 25%, #ff5e62 0, transparent 55%), radial-gradient(at 50% 100%, #6a3093 0, transparent 65%), #3b1c4a; background-attachment: fixed; }
+  body::before { content: ""; position: fixed; inset: 0; background: #000; opacity: .15; z-index: -1; }
+  body.private { background: #140f1f; }
+  main { max-width: 972px; margin: 0 auto; padding: 7vh 24px 130px; }
+  header { display: flex; flex-direction: column; align-items: center; gap: 20px; margin-bottom: 34px; }
+  h1 { font-size: 40px; font-weight: 700; letter-spacing: -.02em; text-shadow: 0 2px 18px #00000059; }
+  .glass { background: #14141a5c; backdrop-filter: blur(22px) saturate(1.5); border: 1px solid #ffffff29; box-shadow: 0 10px 30px #00000038; }
+  form { display: flex; align-items: center; gap: 6px; width: min(640px, 100%); height: 52px; padding: 7px 8px; border-radius: 999px; }
+  .engine { padding: 7px 18px; border-radius: 999px; background: #ffffff24; }
+  input { flex: 1; min-width: 0; border: 0; background: transparent; color: #fff; font: inherit; font-size: 16px; outline: none; padding: 6px; }
+  input::placeholder { color: #ffffffa6; }
+  form button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #ff7a1a; color: #fff; font-size: 18px; cursor: pointer; }
+  .widgets { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .widget { height: 206px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px 16px; text-align: center; }
+  h3 { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; opacity: .72; }
+  .big { font-size: 38px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  .widget:first-child .big { font-size: 56px; }
+  .sub { opacity: .75; font-size: 13px; }
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 18px; }
+  a { display: flex; flex-direction: column; align-items: center; gap: 7px; color: #fff; text-decoration: none; }
+  .tile { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 24%; font-size: 29px; font-weight: 650; box-shadow: 0 6px 16px #00000047, inset 0 1px 0 #ffffff38; transition: transform .15s; }
+  a:hover .tile { transform: scale(1.07) translateY(-2px); }
+  .name { font-size: 12px; font-weight: 550; text-shadow: 0 1px 6px #0009; }
+  .dock { position: fixed; bottom: 16px; left: 50%; translate: -50% 0; display: flex; gap: 14px; padding: 12px 14px; border-radius: 28px; }
+  .private .widgets, .private .apps, .private .dock { display: none; }
+</style>
+<body>
+<main>
+  <header>
+    <h1 id="greeting">Karrot</h1>
+    <form class="glass" action="{{ACTION}}" method="get">
+      <span class="engine">{{ENGINE}}</span>
+      <input name="{{WORD}}" placeholder="Search the web" autocomplete="off" autofocus>
+      <button title="Search">&#8594;</button>
+    </form>
+  </header>
+  <div class="widgets">
+    <div class="widget glass"><div class="big" id="time"></div><div class="sub" id="date"></div></div>
+    <div class="widget glass"><h3>Shields</h3><div class="big">On</div><div class="sub">blocks known ads, trackers and background Google</div></div>
+    <div class="widget glass"><h3>Connection</h3><div class="big">Direct</div><div class="sub">Websites can see your IP address</div></div>
+  </div>
+  <div class="apps">
+    <a href="https://www.wikipedia.org/"><span class="tile" style="background:linear-gradient(160deg,#68686a,#3a3a3c)">W</span><span class="name">Wikipedia</span></a>
+    <a href="https://github.com/"><span class="tile" style="background:linear-gradient(160deg,#545a60,#24292f)">G</span><span class="name">GitHub</span></a>
+    <a href="https://www.reddit.com/"><span class="tile" style="background:linear-gradient(160deg,#ff7438,#ff4500)">R</span><span class="name">Reddit</span></a>
+    <a href="https://www.openstreetmap.org/"><span class="tile" style="background:linear-gradient(160deg,#5ab37b,#2f9e5b)">M</span><span class="name">Maps</span></a>
+    <a href="https://mail.proton.me/"><span class="tile" style="background:linear-gradient(160deg,#8d72ff,#6d4aff)">P</span><span class="name">Proton Mail</span></a>
+  </div>
+</main>
+<nav class="dock glass"><a href="https://duckduckgo.com/" title="DuckDuckGo"><span class="tile" style="background:linear-gradient(160deg,#e67d63,#de5833)">D</span></a></nav>
+<script>
+  const hidden = document.body.classList.contains('private');
+  const tick = () => {
+    const now = new Date();
+    const hour = now.getHours();
+    document.getElementById('greeting').textContent = hidden ? 'Incognito' : hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('time').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('date').textContent = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  };
+  tick();
+  setInterval(tick, 1000);
+</script>
