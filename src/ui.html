@@ -1,0 +1,116 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body { height: 100vh; overflow: hidden; background: #121214; color: #f5f5f7; font: 13px 'Segoe UI Variable Text', 'Segoe UI', system-ui; user-select: none; }
+  nav { position: relative; display: flex; align-items: center; gap: 6px; height: 48px; padding: 7px 230px 5px 8px; }
+  header { display: flex; align-items: center; gap: 4px; height: 49px; padding: 6px 8px; background: #1c1c20; border-bottom: 1px solid #303037; }
+  #tabs { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+  .tab { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 5px 0 10px; flex: 1 1 230px; max-width: 230px; min-width: 44px; overflow: hidden; color: #98989f; border: 1px solid transparent; border-radius: 11px; }
+  .tab:hover { background: #2a2a308c; color: #f5f5f7; }
+  .tab.active { background: #2a2a30; color: #f5f5f7; border-color: #303037; box-shadow: 0 2px 10px #0000002e; }
+  .tab.private { box-shadow: inset 0 -2px #a78bfa; }
+  .tab img { width: 16px; height: 16px; border-radius: 4px; }
+  .tab span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .tab button { width: 20px; height: 20px; min-width: 0; border-radius: 6px; opacity: 0; }
+  .tab:hover button, .tab.active button { opacity: .75; }
+  .tab button .icon { width: 11px; height: 11px; }
+  .icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 32px; min-width: 32px; border: 0; border-radius: 11px; background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+  button:hover:not([aria-disabled="true"]) { background: #2a2a30; }
+  /* Shown so the browser looks familiar, but dimmed because they do not work here yet. */
+  [aria-disabled="true"] { opacity: .38; cursor: default; }
+  #omnibox { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 120px; height: 36px; margin: 0 6px; padding: 0 14px; background: #121214; border: 1px solid #303037; border-radius: 999px; }
+  #omnibox:focus-within { border-color: #ff7a1a; box-shadow: 0 0 0 3px #ff7a1a47; }
+  #omnibox > .icon { width: 15px; height: 15px; flex: none; color: #98989f; }
+  #address { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: inherit; font: inherit; outline: none; }
+  #privacy { padding: 0 12px; gap: 7px; border: 1px solid #303037; border-radius: 999px; font-weight: 600; font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #98989f; }
+  #winbar { position: absolute; top: 0; right: 0; height: 48px; display: flex; align-items: center; }
+  #winbar button { width: 44px; height: 100%; border-radius: 0; }
+  #winbar .icon { width: 14px; height: 14px; }
+  #winbar #menu { width: 34px; height: 30px; margin-right: 6px; border: 1px solid #303037; border-radius: 11px; }
+  #winbar #close:hover { background: #e81123; color: #fff; }
+</style>
+<nav id="tabbar">
+  <div id="tabs"></div>
+  <button data-cmd="new" data-icon="plus" title="New tab"></button>
+  <button data-cmd="incognito" title="New incognito tab">&#9680;</button>
+  <div id="winbar">
+    <button id="menu" data-icon="down" aria-disabled="true" title="Menu: not in the Rust preview yet"></button>
+    <button data-cmd="minimize" data-icon="minimize" title="Minimise"></button>
+    <button data-cmd="maximize" data-icon="maximize" id="maximize" title="Maximise"></button>
+    <button data-cmd="quit" data-icon="close" id="close" title="Close"></button>
+  </div>
+</nav>
+<header>
+  <button data-cmd="back" data-icon="back" title="Back"></button>
+  <button data-cmd="forward" data-icon="forward" title="Forward"></button>
+  <button data-cmd="reload" data-icon="reload" title="Reload"></button>
+  <label id="omnibox"><input id="address" placeholder="Search or enter address" spellcheck="false"></label>
+  <button data-icon="shield" aria-disabled="true" title="Shields: no blocking in the Rust preview yet"></button>
+  <button data-icon="plus" aria-disabled="true" title="Add to home: not in the Rust preview yet"></button>
+  <button id="privacy" aria-disabled="true" title="Tor and VPN are not in the Rust preview yet"><span class="dot"></span>Privacy Menu</button>
+  <button data-icon="panel" aria-disabled="true" title="Control centre: not in the Rust preview yet"></button>
+  <button data-icon="settings" aria-disabled="true" title="Settings: not in the Rust preview yet"></button>
+</header>
+<script>
+/*ICONS*/
+</script>
+<script>
+  const LOGO = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(/*LOGO*/);
+  const send = (cmd, more) => window.ipc.postMessage(JSON.stringify({ cmd, ...more }));
+  const address = document.getElementById('address');
+  address.before(icon('search'));
+  for (const node of document.querySelectorAll('[data-icon]')) node.append(icon(node.dataset.icon));
+  let typing = false;
+  let current = '';
+  let active = 0;
+  let maximized = false;
+  const show = () => { if (address.value !== current) address.value = current; };
+  address.addEventListener('focus', () => address.select());
+  address.addEventListener('input', () => { typing = true; });
+  address.addEventListener('blur', () => { typing = false; show(); });
+  address.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { typing = false; send('go', { text: address.value }); address.blur(); }
+    if (e.key === 'Escape') { typing = false; show(); address.select(); }
+  });
+  for (const b of document.querySelectorAll('[data-cmd]')) b.addEventListener('click', () => send(b.dataset.cmd));
+  // Empty space in the tab row moves the window, and a double click maximises it.
+  document.getElementById('tabbar').addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || e.target.closest('button, .tab')) return;
+    send(e.detail === 2 ? 'maximize' : 'drag');
+  });
+  // Titles come from websites, so they are only ever inserted as text.
+  window.render = (state) => {
+    if (state.active !== active) typing = false;
+    active = state.active;
+    current = state.address;
+    if (!typing || !document.hasFocus()) show();
+    if (state.maximized !== maximized) {
+      maximized = state.maximized;
+      document.getElementById('maximize').replaceChildren(icon(maximized ? 'restore' : 'maximize'));
+      document.getElementById('maximize').title = maximized ? 'Restore' : 'Maximise';
+    }
+    document.getElementById('tabs').replaceChildren(...state.tabs.map((t) => {
+      const tab = document.createElement('div');
+      tab.className = `tab${t.id === state.active ? ' active' : ''}${t.private ? ' private' : ''}`;
+      tab.title = t.title;
+      const logo = document.createElement('img');
+      logo.src = LOGO;
+      logo.alt = '';
+      const title = document.createElement('span');
+      title.textContent = t.title;
+      const close = document.createElement('button');
+      close.title = 'Close tab';
+      close.append(icon('close'));
+      close.addEventListener('click', (e) => { e.stopPropagation(); send('close', { id: t.id }); });
+      tab.append(logo, title, close);
+      tab.addEventListener('mousedown', (e) => { if (e.button === 0 && !e.target.closest('button')) send('select', { id: t.id }); });
+      return tab;
+    }));
+  };
+  send('ready');
+</script>
