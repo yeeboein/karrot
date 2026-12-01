@@ -1,0 +1,49 @@
+name: iPhone app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+
+jobs:
+  core:
+    name: Karrot for iPhone (without Tor)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          brew install xcodegen
+          xcodebuild -version
+      - name: Build the IPA
+        run: sh ios/build.sh core
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Karrot-iPhone-without-Tor
+          path: ios/Karrot-core.ipa
+
+  tor:
+    name: Karrot for iPhone (with Tor)
+    runs-on: macos-latest
+    # The Tor library needs the newest Xcode. If it cannot be built, the version above still is.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          newest=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$newest/Contents/Developer"
+          xcodebuild -version
+          swift --version
+      - name: Tools
+        run: brew install xcodegen
+      - name: Build the IPA
+        run: sh ios/build.sh tor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Karrot-iPhone-with-Tor
+          path: ios/Karrot-tor.ipa

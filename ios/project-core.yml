@@ -1,0 +1,3 @@
+# Karrot for iPhone without Tor. It always builds.
+include:
+  - project.base.yml

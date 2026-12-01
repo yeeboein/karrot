@@ -1,0 +1,6 @@
+build/
+Payload/
+*.ipa
+Karrot.xcodeproj/
+Support/Info.plist
+.DS_Store

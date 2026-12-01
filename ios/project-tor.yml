@@ -1,0 +1,15 @@
+# Karrot for iPhone with Tor built in, using the Tor.framework Swift package.
+include:
+  - project.base.yml
+packages:
+  TorFramework:
+    url: https://github.com/iCepa/Tor.framework
+    exactVersion: 409.17.1
+targets:
+  Karrot:
+    dependencies:
+      - package: TorFramework
+        product: CTor
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) KARROT_TOR

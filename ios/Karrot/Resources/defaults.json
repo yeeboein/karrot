@@ -1,0 +1,227 @@
+{
+ "apps": [
+  {
+   "title": "Proton",
+   "url": "https://proton.me/",
+   "color": "#6d4aff"
+  },
+  {
+   "title": "Yeeboein.com",
+   "url": "https://yeeboein.com/",
+   "color": "#3a3a3c"
+  },
+  {
+   "title": "GitHub",
+   "url": "https://github.com/yeeboein",
+   "color": "#24292f"
+  },
+  {
+   "title": "YouTube",
+   "url": "https://youtube.com/",
+   "color": "#ff0000"
+  },
+  {
+   "title": "Reddit",
+   "url": "https://www.reddit.com/",
+   "color": "#ff4500"
+  },
+  {
+   "title": "Discord",
+   "url": "https://discord.com/app",
+   "color": "#5865f2"
+  },
+  {
+   "title": "Spotify",
+   "url": "https://open.spotify.com/",
+   "color": "#1db954"
+  },
+  {
+   "title": "X",
+   "url": "https://x.com/",
+   "color": "#16181c"
+  },
+  {
+   "title": "Instagram",
+   "url": "https://www.instagram.com/",
+   "color": "#c13584"
+  },
+  {
+   "title": "Netflix",
+   "url": "https://www.netflix.com/",
+   "color": "#b20710"
+  },
+  {
+   "title": "Wikipedia",
+   "url": "https://www.wikipedia.org/",
+   "color": "#3a3a3c"
+  }
+ ],
+ "engines": {
+  "Google": "https://www.google.com/search?q=%s",
+  "DuckDuckGo": "https://duckduckgo.com/?q=%s",
+  "Bing": "https://www.bing.com/search?q=%s",
+  "Brave Search": "https://search.brave.com/search?q=%s",
+  "Startpage": "https://www.startpage.com/do/search?q=%s",
+  "Ecosia": "https://www.ecosia.org/search?q=%s",
+  "Yahoo": "https://search.yahoo.com/search?p=%s",
+  "Qwant": "https://www.qwant.com/?q=%s",
+  "Kagi": "https://kagi.com/search?q=%s",
+  "Mojeek": "https://www.mojeek.com/search?q=%s"
+ },
+ "themes": {
+  "karrot": {
+   "bg": "#121214",
+   "surface": "#1c1c20",
+   "tab": "#2a2a30",
+   "text": "#f5f5f7",
+   "muted": "#98989f",
+   "accent": "#ff7a1a",
+   "border": "#303037",
+   "background": ""
+  },
+  "daylight": {
+   "bg": "#e8e8ed",
+   "surface": "#f7f7f9",
+   "tab": "#ffffff",
+   "text": "#1d1d1f",
+   "muted": "#6e6e73",
+   "accent": "#f26b0f",
+   "border": "#d8d8de",
+   "background": ""
+  },
+  "midnight": {
+   "bg": "#0f1117",
+   "surface": "#1a1d27",
+   "tab": "#262a39",
+   "text": "#e6e8ef",
+   "muted": "#8b90a3",
+   "accent": "#7c5cff",
+   "border": "#2c3042",
+   "background": ""
+  },
+  "amoled": {
+   "bg": "#000000",
+   "surface": "#0a0a0a",
+   "tab": "#181818",
+   "text": "#f2f2f2",
+   "muted": "#808080",
+   "accent": "#00d1b2",
+   "border": "#222222",
+   "background": ""
+  },
+  "nord": {
+   "bg": "#2e3440",
+   "surface": "#3b4252",
+   "tab": "#434c5e",
+   "text": "#eceff4",
+   "muted": "#a3acbf",
+   "accent": "#88c0d0",
+   "border": "#4c566a",
+   "background": ""
+  },
+  "rose": {
+   "bg": "#191724",
+   "surface": "#1f1d2e",
+   "tab": "#2b2840",
+   "text": "#e0def4",
+   "muted": "#908caa",
+   "accent": "#eb6f92",
+   "border": "#403d52",
+   "background": ""
+  },
+  "terminal": {
+   "bg": "#020a02",
+   "surface": "#061406",
+   "tab": "#0b220b",
+   "text": "#9dffa0",
+   "muted": "#4f9c55",
+   "accent": "#39ff14",
+   "border": "#143d14",
+   "background": ""
+  },
+  "frost": {
+   "bg": "#1b2540",
+   "surface": "#26335a",
+   "tab": "#3a4a7a",
+   "text": "#f4f7ff",
+   "muted": "#b4c0e0",
+   "accent": "#7dd3fc",
+   "border": "#4a5a8c",
+   "background": "linear-gradient(135deg, #1f2a52, #3b2f63 55%, #14505c)"
+  },
+  "synthwave": {
+   "bg": "#1a0b2e",
+   "surface": "#261245",
+   "tab": "#371b60",
+   "text": "#ffe9ff",
+   "muted": "#b99ad6",
+   "accent": "#ff2bd6",
+   "border": "#4d2a80",
+   "background": "linear-gradient(180deg, #12062a, #3a0f52 70%, #6b1b5c)"
+  },
+  "retro": {
+   "bg": "#008080",
+   "surface": "#c0c0c0",
+   "tab": "#dcdcdc",
+   "text": "#000000",
+   "muted": "#404040",
+   "accent": "#000080",
+   "border": "#808080",
+   "background": ""
+  },
+  "paper": {
+   "bg": "#efe8dc",
+   "surface": "#f8f3ea",
+   "tab": "#fffdf8",
+   "text": "#3b342a",
+   "muted": "#82776a",
+   "accent": "#b4532a",
+   "border": "#ddd3c2",
+   "background": ""
+  }
+ },
+ "trackingParams": [
+  "utm_*",
+  "fbclid",
+  "gclid",
+  "gclsrc",
+  "dclid",
+  "gbraid",
+  "wbraid",
+  "msclkid",
+  "yclid",
+  "twclid",
+  "ttclid",
+  "igshid",
+  "mc_cid",
+  "mc_eid",
+  "_hsenc",
+  "_hsmi",
+  "oly_anon_id",
+  "oly_enc_id",
+  "vero_id",
+  "wickedid",
+  "mkt_tok",
+  "s_cid",
+  "li_fat_id",
+  "gad_source",
+  "gad_campaignid",
+  "srsltid",
+  "_ga",
+  "_gl",
+  "igsh",
+  "epik",
+  "rdt_cid",
+  "sc_cid",
+  "vero_conv",
+  "_openstat",
+  "hsctatracking",
+  "__hstc",
+  "__hssc",
+  "__hsfp",
+  "ml_subscriber",
+  "ml_subscriber_hash",
+  "oft_id"
+ ],
+ "onionEngine": "https://duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion/?q=%s"
+}
