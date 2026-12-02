@@ -105,6 +105,7 @@ struct SettingsSheet: View {
                     }
                 }
                 Section("Home screen") {
+                    Toggle("Tint home icons to match the theme", isOn: settings.binding(\.tintIcons))
                     Button("Put the starting apps back") {
                         settings.update { $0.apps = SettingsStore.starterApps() }
                     }

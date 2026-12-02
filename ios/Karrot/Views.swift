@@ -3,6 +3,7 @@ import WebKit
 
 struct RootView: View {
     @Environment(BrowserModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
 
     private var welcomeBinding: Binding<Bool> {
         Binding(get: { !model.settings.value.connectionChosen }, set: { _ in })
@@ -22,6 +23,7 @@ struct RootView: View {
         .foregroundStyle(theme.text)
         .preferredColorScheme(theme.dark ? .dark : .light)
         .task { await model.start() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { model.tor.recheck() } }
         .fullScreenCover(isPresented: Bindable(model).showTabs) { TabSwitcher() }
         .fullScreenCover(isPresented: welcomeBinding) { WelcomeView() }
         .sheet(item: Bindable(model).sheet) { sheet in SheetView(sheet: sheet) }
@@ -229,6 +231,7 @@ struct BottomBar: View {
 /// Covers the page while Tor is not connected, so nothing can be loaded without it.
 struct ConnectionOverlay: View {
     @Environment(BrowserModel.self) private var model
+    @State private var showDetails = false
 
     var body: some View {
         if model.settings.value.hideIP && model.tor.state != .ready {
@@ -238,10 +241,29 @@ struct ConnectionOverlay: View {
                 VStack(spacing: 14) {
                     Image(systemName: "shield.lefthalf.filled").font(.system(size: 40)).foregroundStyle(theme.accent)
                     status(theme)
+                    details(theme)
                 }
                 .padding(24)
                 .frame(maxWidth: 340)
                 .background(theme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
+        }
+    }
+
+    /// What Tor has been doing, for working out why it will not connect.
+    @ViewBuilder
+    private func details(_ theme: Theme) -> some View {
+        if TorService.isBuiltIn {
+            Button(showDetails ? "Hide details" : "Show details") { showDetails.toggle() }.font(.footnote)
+            if showDetails {
+                ScrollView {
+                    Text(model.tor.report)
+                        .font(.system(size: 10, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+                .frame(maxHeight: 190)
+                Button("Copy") { UIPasteboard.general.string = model.tor.report }.font(.footnote)
             }
         }
     }

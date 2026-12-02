@@ -66,6 +66,9 @@ struct KarrotSettings: Codable {
     var openApps = true
     var connectionChosen = false
     var hideIP = false
+    var tintIcons = true
+    /// Which starting set of apps the saved list came from, so a new starting set replaces an unchanged old one.
+    var homeVersion = 0
     var apps: [HomeApp] = []
     var bookmarks: [Bookmark] = []
 
@@ -73,7 +76,7 @@ struct KarrotSettings: Codable {
 
     enum CodingKeys: String, CodingKey {
         case searchEngine, theme, accent, blockAds, blockTrackers, stripTrackingParams, httpsOnly
-        case protectFingerprint, javascript, blockPopups, openApps, connectionChosen, hideIP, apps, bookmarks
+        case protectFingerprint, javascript, blockPopups, openApps, connectionChosen, hideIP, tintIcons, homeVersion, apps, bookmarks
     }
 
     // Settings saved by an older version may lack newer options, which keep their starting value.
@@ -92,6 +95,8 @@ struct KarrotSettings: Codable {
         openApps = try c.decodeIfPresent(Bool.self, forKey: .openApps) ?? openApps
         connectionChosen = try c.decodeIfPresent(Bool.self, forKey: .connectionChosen) ?? connectionChosen
         hideIP = try c.decodeIfPresent(Bool.self, forKey: .hideIP) ?? hideIP
+        tintIcons = try c.decodeIfPresent(Bool.self, forKey: .tintIcons) ?? tintIcons
+        homeVersion = try c.decodeIfPresent(Int.self, forKey: .homeVersion) ?? homeVersion
         apps = try c.decodeIfPresent([HomeApp].self, forKey: .apps) ?? apps
         bookmarks = try c.decodeIfPresent([Bookmark].self, forKey: .bookmarks) ?? bookmarks
     }
@@ -109,7 +114,11 @@ final class SettingsStore {
            let saved = try? JSONDecoder().decode(KarrotSettings.self, from: data) {
             loaded = saved
         }
-        if loaded.apps.isEmpty { loaded.apps = SettingsStore.starterApps() }
+        // The first version of the app had a different set of starting apps and nobody had edited them yet.
+        if loaded.apps.isEmpty || loaded.homeVersion < 2 {
+            loaded.apps = SettingsStore.starterApps()
+            loaded.homeVersion = 2
+        }
         value = loaded
     }
 
